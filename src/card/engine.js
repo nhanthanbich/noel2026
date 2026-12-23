@@ -319,12 +319,12 @@ export function initChristmasCard(root, config, options = {}) {
   }
 
   function createPhotoCard(i) {
-    const w = 128, h = 184, im = photoImages.length ? photoImages[i % photoImages.length] : null, x = 7, y = 7, iw = w - 14, ih = h - 14;
-    return createSprite(w + 14, h + 14, q => {
+    const w = 128, h = 184, im = photoImages.length ? photoImages[i % photoImages.length] : null, x = 5, y = 5, iw = w - 10, ih = h - 10;
+    return createSprite(w + 10, h + 10, q => {
       q.save();
       q.shadowColor = "#0008";
-      q.shadowBlur = 11;
-      q.shadowOffsetY = 4;
+      q.shadowBlur = 8;
+      q.shadowOffsetY = 3;
       q.fillStyle = "#eee9dc";
       drawRoundedRect(q, x, y, w, h, 4);
       q.fill();
@@ -334,47 +334,47 @@ export function initChristmasCard(root, config, options = {}) {
       q.fillStyle = "#f4f0e5";
       q.fill();
 
-      drawRoundedRect(q, x + 4, y + 4, w - 8, h - 8, 2);
+      drawRoundedRect(q, x + 3, y + 3, w - 6, h - 6, 2);
       q.save();
       q.clip();
 
       if (im && im.complete && im.naturalWidth) {
         const k = Math.max(iw / im.width, ih / im.height), sw = iw / k, sh = ih / k;
-        q.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x + 7, y + 7, iw - 14, ih - 14);
+        q.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x + 5, y + 5, iw - 10, ih - 10);
       } else {
         const r = q.createLinearGradient(x, y, x + w, y + h);
         r.addColorStop(0, ["#42675f", "#7e5960", "#8a7952", "#435c72"][i % 4]);
         r.addColorStop(1, "#142331");
         q.fillStyle = r;
-        q.fillRect(x + 7, y + 7, iw - 14, ih - 14);
+        q.fillRect(x + 5, y + 5, iw - 10, ih - 10);
         q.fillStyle = "#e7dfc7";
         q.font = "32px serif";
         q.textAlign = "center";
         q.fillText("✦", x + w / 2, y + h / 2 + 10);
       }
 
-      const sheen = q.createLinearGradient(0, y + 5, 0, y + h * .55);
+      const sheen = q.createLinearGradient(0, y + 4, 0, y + h * .55);
       sheen.addColorStop(0, "#fffdf024");
       sheen.addColorStop(1, "#fffdf000");
       q.fillStyle = sheen;
-      q.fillRect(x + 5, y + 5, w - 10, h * .48);
+      q.fillRect(x + 4, y + 4, w - 8, h * .48);
 
       q.restore();
 
-      drawRoundedRect(q, x + 3.5, y + 3.5, w - 7, h - 7, 3);
+      drawRoundedRect(q, x + 2.5, y + 2.5, w - 5, h - 5, 3);
       q.strokeStyle = "#c6b582";
-      q.lineWidth = .75;
+      q.lineWidth = .45;
       q.stroke();
 
-      drawRoundedRect(q, x + 6, y + 6, w - 12, h - 12, 2);
+      drawRoundedRect(q, x + 4, y + 4, w - 8, h - 8, 2);
       q.strokeStyle = "#fffdf0a8";
-      q.lineWidth = .55;
+      q.lineWidth = .35;
       q.stroke();
 
       q.fillStyle = "#d9c68f";
       q.globalAlpha = .9;
       q.beginPath();
-      q.arc(x + w - 9, y + 9, 1.05, 0, FULL_CIRCLE);
+      q.arc(x + w - 7, y + 7, 1.05, 0, FULL_CIRCLE);
       q.fill();
     });
   }
@@ -412,20 +412,20 @@ export function initChristmasCard(root, config, options = {}) {
 
     return createSprite(w, h, q => {
       q.save();
-      q.shadowColor = "#d9c58d24";
-      q.shadowBlur = 15;
-      q.shadowOffsetY = 3;
+      q.shadowColor = "#d9c58d1a";
+      q.shadowBlur = 8;
+      q.shadowOffsetY = 2;
       const r = q.createLinearGradient(0, 0, w, h);
       r.addColorStop(0, "#294b50e8");
       r.addColorStop(.48, "#153640e8");
       r.addColorStop(1, "#0c2634e8");
-      drawRoundedRect(q, 1, 1, w - 2, h - 2, 10);
+      drawRoundedRect(q, .5, .5, w - 1, h - 1, 10);
       q.fillStyle = r;
       q.fill();
       q.restore();
 
       q.save();
-      drawRoundedRect(q, 2, 2, w - 4, h - 4, 9);
+      drawRoundedRect(q, 1, 1, w - 2, h - 2, 9);
       q.clip();
       const bloom = q.createRadialGradient(w * .5, 0, 0, w * .5, 0, h * .95);
       bloom.addColorStop(0, "#f4dfae20");

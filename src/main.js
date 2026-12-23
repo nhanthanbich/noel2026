@@ -56,6 +56,17 @@ async function uploadPhoto(supabase, dataUrl, slug) {
   return supabase.storage.from("photos").getPublicUrl(path).data.publicUrl;
 }
 
+async function uploadMusic(supabase, file, slug) {
+  const ext = file.name.split(".").pop().toLowerCase() || "mp3";
+  const path = `cards/${slug}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.upload("photos", path, file, {
+    contentType: file.type || "audio/mpeg",
+    upsert: false
+  });
+  if (error) throw error;
+  return supabase.storage.from("photos").getPublicUrl(path).data.publicUrl;
+}
+
 // ---------- Studio State (session only, không lưu localStorage) ----------
 let studioState = null; // { config: {...}, photos: [{ dataUrl, caption, name }], wishes: [...] }
 
@@ -63,7 +74,8 @@ function createStudioState() {
   return {
     config: cloneConfig(DEFAULT_CONFIG),
     photos: [], // [{ dataUrl, caption }] — giữ thứ tự, kéo thả được
-    wishes: cloneConfig(DEFAULT_CONFIG.wishes)
+    wishes: cloneConfig(DEFAULT_CONFIG.wishes),
+    musicFile: null // File nhạc người dùng chọn từ máy, chỉ upload khi Xuất bản
   };
 }
 
@@ -72,6 +84,8 @@ function studioConfigFromState() {
   c.wishes = [...studioState.wishes];
   // Preview dùng dataUrl ảnh (nhẹ, đủ để hiển thị); bản xuất bản thay bằng URL storage.
   c.photos = studioState.photos.map(p => p.dataUrl);
+  // Preview nhạc dùng blob URL tạm của file nhạc đã chọn.
+  c.music = studioState.musicFile ? URL.createObjectURL(studioState.musicFile) : "";
   return c;
 }
 
@@ -208,6 +222,16 @@ function renderStudio() {
         <button class="add-btn" id="add-wish">+ Thêm lời chúc</button>
       </div>
       <div class="section">
+        <h2>Nhạc nền</h2>
+        <input type="file" id="music-input" accept="audio/*" style="display:none" />
+        <div id="music-status" style="display:none;align-items:center;gap:9px;padding:9px 11px;border:1px solid #d8d2c4;border-radius:9px;background:#fff;margin-bottom:8px;font-size:13px;">
+          <span id="music-name" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#2c3a3f"></span>
+          <button class="icon-btn danger" id="remove-music" title="Xóa nhạc">✕</button>
+        </div>
+        <button class="add-btn" id="add-music">+ Chọn file nhạc từ máy (MP3…)</button>
+        <p class="hint" style="font-size:11px;color:#9aa5aa;margin-top:8px">Nhạc chỉ phát sau khi người nhận mở thiệp. File chỉ được tải lên khi nhấn Xuất bản.</p>
+      </div>
+      <div class="section">
         <h2>Ảnh kỷ niệm</h2>
         <div id="photos-list"></div>
         <input type="file" id="photo-input" accept="image/*" multiple style="display:none" />
@@ -304,6 +328,35 @@ function renderStudio() {
   app.querySelector("#add-wish").onclick = () => {
     studioState.wishes.push("Lời chúc mới");
     renderWishes();
+    refreshPreview();
+  };
+
+  // ------- Music -------
+  const musicInput = app.querySelector("#music-input");
+  const musicStatus = app.querySelector("#music-status");
+  const musicName = app.querySelector("#music-name");
+  function renderMusic() {
+    if (studioState.musicFile) {
+      musicStatus.style.display = "flex";
+      musicName.textContent = studioState.musicFile.name;
+    } else {
+      musicStatus.style.display = "none";
+    }
+  }
+  renderMusic();
+  app.querySelector("#add-music").onclick = () => musicInput.click();
+  musicInput.addEventListener("change", () => {
+    const file = musicInput.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("audio/")) { alert("Tệp không phải nhạc. Vui lòng chọn file MP3 hoặc âm thanh."); musicInput.value = ""; return; }
+    studioState.musicFile = file;
+    renderMusic();
+    refreshPreview();
+  });
+  app.querySelector("#remove-music").onclick = () => {
+    studioState.musicFile = null;
+    musicInput.value = "";
+    renderMusic();
     refreshPreview();
   };
 
@@ -434,9 +487,13 @@ function renderStudio() {
         photoUrls.push(await uploadPhoto(supabase, photo.dataUrl, slug));
       }
 
+      // Upload nhạc nền nếu có
+      const musicUrl = studioState.musicFile ? await uploadMusic(supabase, studioState.musicFile, slug) : "";
+
       const config = cloneConfig(studioState.config);
       config.wishes = [...studioState.wishes];
       config.photos = photoUrls;
+      config.music = musicUrl;
 
       const { data: fnData, error: fnError } = await supabase.functions.invoke("publish-card", {
         body: { config }

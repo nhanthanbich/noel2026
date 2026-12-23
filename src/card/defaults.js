@@ -45,6 +45,5 @@ export const TEXT_FIELDS = [
   { key: "viewerAriaLabel", label: "Nhãn hộp xem", multiline: false, hint: "Nhãn hộp thoại xem ảnh và lời chúc" },
   { key: "envelopeAriaLabel", label: "Nhãn nút phong bì", multiline: false, hint: "Nhãn nút mở lá thư" },
   { key: "closeLabel", label: "Nhãn nút đóng thư", multiline: false, hint: "Nhãn nút đóng lá thư" },
-  { key: "viewerCloseLabel", label: "Nhãn nút đóng hộp xem", multiline: false, hint: "Nhãn nút đóng hộp xem ảnh" },
-  { key: "music", label: "Link nhạc (MP3)", multiline: false, hint: "Nhạc chỉ phát sau khi mở thiệp, để trống nếu không dùng" }
+  { key: "viewerCloseLabel", label: "Nhãn nút đóng hộp xem", multiline: false, hint: "Nhãn nút đóng hộp xem ảnh" }
 ];
