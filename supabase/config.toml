@@ -1,0 +1,2 @@
+[functions.publish-card]
+verify_jwt = false
