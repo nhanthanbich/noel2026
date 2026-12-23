@@ -1,6 +1,6 @@
 import { initChristmasCard } from "./card/engine.js";
 import { DEFAULT_CONFIG, cloneConfig, TEXT_FIELDS } from "./card/defaults.js";
-import { supabase } from "./lib/supabase.js";
+import { getSupabase } from "./lib/supabase.js";
 
 const app = document.getElementById("app");
 let cardInstance = null;
@@ -44,7 +44,7 @@ function dataUrlToBlob(dataUrl) {
   return new Blob([arr], { type: mime });
 }
 
-async function uploadPhoto(dataUrl, slug) {
+async function uploadPhoto(supabase, dataUrl, slug) {
   const blob = dataUrlToBlob(dataUrl);
   const ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
   const path = `cards/${slug}/${crypto.randomUUID()}.${ext}`;
@@ -102,14 +102,17 @@ async function renderView(slug) {
   setDocTitle("Đang tải…");
   app.innerHTML = `<div style="min-height:100vh;display:grid;place-items:center;background:#07111d;color:#c9d6c7;font-family:'Cormorant Garamond',serif;font-style:italic">Đang tải thiệp…</div>`;
 
+  const supabase = await getSupabase();
+
+  if (!supabase) {
+    showViewUnavailable("Thiệp cần kết nối dữ liệu để hiển thị. Vui lòng thử lại sau.");
+    return;
+  }
+
   const { data, error } = await supabase.from("cards").select("config").eq("slug", slug).maybeSingle();
 
-  if (error || !data) {
-    setDocTitle("Không tìm thấy thiệp");
-    app.innerHTML = `<div style="min-height:100vh;display:grid;place-items:center;background:#07111d;color:#c9d6c7;font-family:'Cormorant Garamond',serif;font-style:italic;text-align:center;padding:20px">
-      <div><p style="font-size:22px;color:#f0d99a">Không tìm thấy thiệp</p>
-      <p>Liên kết có thể không đúng hoặc thiệp đã bị gỡ.</p>
-      <a href="/" style="color:#e9d9ad">Về trang chủ</a></div></div>`;
+  if (error || !data || !data.config) {
+    showViewUnavailable("Không tìm thấy thiệp. Liên kết có thể không đúng hoặc thiệp đã bị gỡ.");
     return;
   }
 
@@ -117,6 +120,14 @@ async function renderView(slug) {
   const root = app.querySelector("#card-root");
   setDocTitle(data.config.pageTitle || DEFAULT_CONFIG.pageTitle);
   cardInstance = initChristmasCard(root, data.config, { setDocumentTitle: false });
+}
+
+function showViewUnavailable(message) {
+  setDocTitle("Không tìm thấy thiệp");
+  app.innerHTML = `<div style="min-height:100vh;display:grid;place-items:center;background:#07111d;color:#c9d6c7;font-family:'Cormorant Garamond',serif;font-style:italic;text-align:center;padding:20px">
+    <div><p style="font-size:22px;color:#f0d99a">Không mở được thiệp</p>
+    <p>${message}</p>
+    <a href="/" style="color:#e9d9ad">Về trang chủ</a></div></div>`;
 }
 
 // ---------- Studio ----------
@@ -411,11 +422,16 @@ function renderStudio() {
     resultBox.classList.remove("show");
 
     try {
+      const supabase = await getSupabase();
+      if (!supabase) {
+        throw new Error("Chưa có kết nối dữ liệu. Vui lòng kiểm tra cấu hình Supabase của dự án rồi thử lại.");
+      }
+
       const slug = 100000000 + Math.floor(Math.random() * 900000000);
       // Upload từng ảnh lên Storage
       const photoUrls = [];
       for (const photo of studioState.photos) {
-        photoUrls.push(await uploadPhoto(photo.dataUrl, slug));
+        photoUrls.push(await uploadPhoto(supabase, photo.dataUrl, slug));
       }
 
       const config = cloneConfig(studioState.config);
