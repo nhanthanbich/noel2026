@@ -50,6 +50,7 @@ export function initChristmasCard(root, config, options = {}) {
   style.textContent = CARD_CSS;
   root.appendChild(style);
   root.insertAdjacentHTML("beforeend", markup);
+  root.classList.add("cc-root");
 
   const byId = id => root.querySelector("#" + id);
 
@@ -1060,6 +1061,16 @@ export function initChristmasCard(root, config, options = {}) {
 
   const resizeHandler = () => rebuildScene();
   addEventListener("resize", resizeHandler);
+
+  // Vẽ lại khi chính khung chứa đổi kích thước (vd: chuyển preview mobile/desktop).
+  // Debounce vì ResizeObserver bắn liên tục trong lúc khung chuyển động.
+  let frameResizeTimer = null;
+  const frameResizeObserver = new ResizeObserver(() => {
+    clearTimeout(frameResizeTimer);
+    frameResizeTimer = setTimeout(() => rebuildScene(), 140);
+  });
+  frameResizeObserver.observe(root);
+
   rebuildScene();
 
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
@@ -1071,9 +1082,12 @@ export function initChristmasCard(root, config, options = {}) {
   return {
     destroy() {
       cancelAnimationFrame(rafId);
+      clearTimeout(frameResizeTimer);
+      frameResizeObserver.disconnect();
       removeEventListener("resize", resizeHandler);
       removeEventListener("keydown", keydownHandler);
       root.querySelectorAll("canvas, #env, #veil, #gallery-viewer, style").forEach(el => el.remove());
+      root.classList.remove("cc-root");
       if (audio) { audio.pause(); audio.src = ""; }
     }
   };
@@ -1083,6 +1097,7 @@ const CARD_CSS = `
 :root { color-scheme: dark; }
 .cc-root {
   margin: 0; height: 100%; overflow: hidden; position: relative;
+  container-type: size;
   background: #07111d;
   font-family: "Cormorant Garamond",Georgia,serif;
   font-style: italic;
@@ -1149,7 +1164,7 @@ const CARD_CSS = `
 @keyframes ccLetterIn { from { opacity: 0; transform: translateY(18px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .cc-root #letter {
   position: relative; box-sizing: border-box;
-  width: min(420px,92vw); max-height: min(88vh,760px);
+  width: min(420px,92cqw); max-height: min(88cqh,760px);
   overflow: auto; padding: 47px 35px 31px;
   color: #f0eee4;
   background: linear-gradient(145deg,#15343cf7 0%,#0b2030fa 58%,#102d32f7 100%);
@@ -1162,7 +1177,7 @@ const CARD_CSS = `
 }
 .cc-root #letter:before { content: ""; position: absolute; inset: 7px; pointer-events: none; border: 1px solid #c8b77a2c; }
 .cc-root #to { margin: 0 0 9px; color: #c9d6c7; font: 500 10px/1.3 Arial,sans-serif; letter-spacing: .22em; text-transform: uppercase; opacity: .9; }
-.cc-root #title { margin: 0 0 18px; color: #f0d99a; font-size: clamp(31px,6.5vw,38px); line-height: 1.05; text-shadow: 0 1px 1px #0008; letter-spacing: .015em; }
+.cc-root #title { margin: 0 0 18px; color: #f0d99a; font-size: clamp(24px,6.5cqw,38px); line-height: 1.05; text-shadow: 0 1px 1px #0008; letter-spacing: .015em; }
 .cc-root #body { white-space: pre-line; color: #edf0e9; margin: 0 0 19px; animation: ccCopyIn .75s .18s ease both; }
 .cc-root #sign { text-align: right; color: #ecdcae; font-size: 17px; margin: 0 0 25px; animation: ccCopyIn .75s .28s ease both; }
 @keyframes ccCopyIn { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
@@ -1209,7 +1224,7 @@ const CARD_CSS = `
 }
 .cc-root #gallery-viewer.open { opacity: 1; }
 .cc-root #viewer-panel {
-  position: relative; max-width: min(88vw,760px); max-height: 88vh;
+  position: relative; max-width: min(88cqw,760px); max-height: 88cqh;
   padding: 13px;
   border: 1px solid #d8c58a85; border-radius: 9px;
   background: linear-gradient(145deg,#f5f0e2 0%,#e7dfca 100%);
@@ -1219,12 +1234,12 @@ const CARD_CSS = `
 }
 .cc-root #gallery-viewer.open #viewer-panel { transform: translateY(0) scale(1); opacity: 1; }
 .cc-root #viewer-image {
-  display: block; max-width: min(82vw,680px); max-height: 76vh;
+  display: block; max-width: min(82cqw,680px); max-height: 76cqh;
   object-fit: contain; border: 1px solid #bda977; border-radius: 3px;
   background: #12232b; box-shadow: 0 4px 18px #18232a24;
 }
 .cc-root #viewer-note {
-  display: none; width: min(390px,76vw); min-height: 150px; box-sizing: border-box;
+  display: none; width: min(390px,76cqw); min-height: 150px; box-sizing: border-box;
   align-items: center; justify-content: center;
   padding: 37px 30px 31px; position: relative; overflow: hidden;
   border: 1px solid #ffffff0a; border-radius: 7px;
@@ -1263,14 +1278,14 @@ const CARD_CSS = `
 .cc-root #gallery-viewer.note-mode #viewer-image-wrap,.cc-root #gallery-viewer.note-mode #viewer-caption { display: none; }
 .cc-root #gallery-viewer.note-mode #viewer-note { display: flex; }
 .cc-root [hidden] { display: none !important; }
-@media (max-width:480px) {
+@container (max-width:480px) {
   .cc-root #gallery-viewer { padding: 16px; }
-  .cc-root #viewer-panel { padding: 9px; max-width: 92vw; }
-  .cc-root #viewer-image { max-width: 86vw; max-height: 72vh; }
-  .cc-root #viewer-note { width: min(350px,82vw); padding: 35px 23px 29px; min-height: 138px; }
+  .cc-root #viewer-panel { padding: 9px; max-width: 92cqw; }
+  .cc-root #viewer-image { max-width: 86cqw; max-height: 72cqh; }
+  .cc-root #viewer-note { width: min(350px,82cqw); padding: 35px 23px 29px; min-height: 138px; }
   .cc-root #viewer-note-text { font-size: 25px; }
-  .cc-root #letter { width: 94vw; max-height: 87dvh; padding: 43px 25px 28px; font-size: 16px; line-height: 1.66; }
-  .cc-root #title { font-size: clamp(29px,8vw,35px); }
+  .cc-root #letter { width: 94cqw; max-height: 87cqh; padding: 43px 25px 28px; font-size: 16px; line-height: 1.66; }
+  .cc-root #title { font-size: clamp(29px,8cqw,35px); }
   .cc-root #body { line-height: 1.66; }
   .cc-root #env { width: 50px; height: 50px; min-width: 50px; }
 }
